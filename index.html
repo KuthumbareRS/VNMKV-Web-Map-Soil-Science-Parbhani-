@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet-control-geocoder.Geocoder.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet-control-geocoder.Geocoder.js"></script>
+        <script src="data/AdministrativeResearchcentres_2.js"></script>
+        <script src="data/WebMapVNMKVParbhani_3.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: '#ffff00',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: '#ffff00',
+                fillOpacity: 1
+              });
+            }
+            highlightLayer.openPopup();
+        }
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[19.147386278117715,76.66608344093387],[19.281494075431688,76.94094799980064]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // add class to format popup if it contains media
+		function addClassToPopupIfMedia(content, popup) {
+			var tempDiv = document.createElement('div');
+			tempDiv.innerHTML = content;
+			if (tempDiv.querySelector('td img')) {
+				popup._contentNode.classList.add('media');
+					// Delay to force the redraw
+					setTimeout(function() {
+						popup.update();
+					}, 10);
+			} else {
+				popup._contentNode.classList.remove('media');
+			}
+		}
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_GoogleSatellite_0');
+        map.getPane('pane_GoogleSatellite_0').style.zIndex = 400;
+        var layer_GoogleSatellite_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatellite_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+        });
+        layer_GoogleSatellite_0;
+        map.addLayer(layer_GoogleSatellite_0);
+        map.createPane('pane_OSMStandard_1');
+        map.getPane('pane_OSMStandard_1').style.zIndex = 401;
+        var layer_OSMStandard_1 = L.tileLayer('http://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            pane: 'pane_OSMStandard_1',
+            opacity: 1.0,
+            attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors, CC-BY-SA</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_OSMStandard_1;
+        map.addLayer(layer_OSMStandard_1);
+        function pop_AdministrativeResearchcentres_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_AdministrativeResearchcentres_2_0() {
+            return {
+                fill: false,
+                stroke: false,
+                interactive: false
+            }
+        }
+        map.createPane('pane_AdministrativeResearchcentres_2');
+        map.getPane('pane_AdministrativeResearchcentres_2').style.zIndex = 402;
+        map.getPane('pane_AdministrativeResearchcentres_2').style['mix-blend-mode'] = 'normal';
+        var layer_AdministrativeResearchcentres_2 = new L.geoJson(json_AdministrativeResearchcentres_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_AdministrativeResearchcentres_2',
+            layerName: 'layer_AdministrativeResearchcentres_2',
+            pane: 'pane_AdministrativeResearchcentres_2',
+            onEachFeature: pop_AdministrativeResearchcentres_2,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_AdministrativeResearchcentres_2_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_AdministrativeResearchcentres_2);
+        map.addLayer(layer_AdministrativeResearchcentres_2);
+        function pop_WebMapVNMKVParbhani_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Id</th>\
+                        <td>' + (feature.properties['Id'] !== null ? autolinker.link(String(feature.properties['Id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">_Soil_Type</th>\
+                        <td>' + (feature.properties['_Soil_Type'] !== null ? autolinker.link(String(feature.properties['_Soil_Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Soil Order</th>\
+                        <td>' + (feature.properties['Soil Order'] !== null ? autolinker.link(String(feature.properties['Soil Order']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">SoilType</th>\
+                        <td>' + (feature.properties['SoilType'] !== null ? autolinker.link(String(feature.properties['SoilType']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Climatic C</th>\
+                        <td>' + (feature.properties['Climatic C'] !== null ? autolinker.link(String(feature.properties['Climatic C']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Soil Quali</th>\
+                        <td>' + (feature.properties['Soil Quali'] !== null ? autolinker.link(String(feature.properties['Soil Quali']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Soil Ferti</th>\
+                        <td>' + (feature.properties['Soil Ferti'] !== null ? autolinker.link(String(feature.properties['Soil Ferti']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Soil (Crop</th>\
+                        <td>' + (feature.properties['Soil (Crop'] !== null ? autolinker.link(String(feature.properties['Soil (Crop']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Soil const</th>\
+                        <td>' + (feature.properties['Soil const'] !== null ? autolinker.link(String(feature.properties['Soil const']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Soil speci</th>\
+                        <td>' + (feature.properties['Soil speci'] !== null ? autolinker.link(String(feature.properties['Soil speci']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Soil spe_1</th>\
+                        <td>' + (feature.properties['Soil spe_1'] !== null ? autolinker.link(String(feature.properties['Soil spe_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Nutrient m</th>\
+                        <td>' + (feature.properties['Nutrient m'] !== null ? autolinker.link(String(feature.properties['Nutrient m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_WebMapVNMKVParbhani_3_0(feature) {
+            switch(String(feature.properties['SoilType'])) {
+                case 'Calcic Haplustepts (11%) P6,P11,P15,P16,':
+                    return {
+                pane: 'pane_WebMapVNMKVParbhani_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,40,40,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Calsic Haplusterts (38.31%) P7,P8,P12, P14,P17':
+                    return {
+                pane: 'pane_WebMapVNMKVParbhani_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(85,194,82,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sodic Haplusterts  (28.36%) : P3,P4,P5, P10,P13':
+                    return {
+                pane: 'pane_WebMapVNMKVParbhani_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(235,235,26,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Typic Haplusterts (22.26%) P1,P2,P9':
+                    return {
+                pane: 'pane_WebMapVNMKVParbhani_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,107,0,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_WebMapVNMKVParbhani_3');
+        map.getPane('pane_WebMapVNMKVParbhani_3').style.zIndex = 403;
+        map.getPane('pane_WebMapVNMKVParbhani_3').style['mix-blend-mode'] = 'normal';
+        var layer_WebMapVNMKVParbhani_3 = new L.geoJson(json_WebMapVNMKVParbhani_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_WebMapVNMKVParbhani_3',
+            layerName: 'layer_WebMapVNMKVParbhani_3',
+            pane: 'pane_WebMapVNMKVParbhani_3',
+            onEachFeature: pop_WebMapVNMKVParbhani_3,
+            style: style_WebMapVNMKVParbhani_3_0,
+        });
+        bounds_group.addLayer(layer_WebMapVNMKVParbhani_3);
+        map.addLayer(layer_WebMapVNMKVParbhani_3);
+        var osmGeocoder = new L.Control.Geocoder({
+            collapsed: true,
+            position: 'topleft',
+            text: 'Search',
+            title: 'Testing'
+        }).addTo(map);
+        document.getElementsByClassName('leaflet-control-geocoder-icon')[0]
+        .className += ' fa fa-search';
+        document.getElementsByClassName('leaflet-control-geocoder-icon')[0]
+        .title += 'Search for a place';
+        var overlaysTree = [
+            {label: 'WebMap VNMKV, Parbhani<br /><table><tr><td style="text-align: center;"><img src="legend/WebMapVNMKVParbhani_3_CalcicHaplustepts110.png" /></td><td>Calcic Haplustepts (11%)</td></tr><tr><td style="text-align: center;"><img src="legend/WebMapVNMKVParbhani_3_CalsicHaplusterts38311.png" /></td><td>Calsic Haplusterts (38.31%)</td></tr><tr><td style="text-align: center;"><img src="legend/WebMapVNMKVParbhani_3_SodicHaplusterts28362.png" /></td><td>Sodic Haplusterts  (28.36%)</td></tr><tr><td style="text-align: center;"><img src="legend/WebMapVNMKVParbhani_3_TypicHaplusterts22263.png" /></td><td>Typic Haplusterts (22.26%)</td></tr></table>', layer: layer_WebMapVNMKVParbhani_3},
+            {label: 'Administrative & Research centres ', layer: layer_AdministrativeResearchcentres_2},
+            {label: "OSM Standard", layer: layer_OSMStandard_1, radioGroup: 'bm' },
+            {label: "Google Satellite", layer: layer_GoogleSatellite_0, radioGroup: 'bm' },]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        var i = 0;
+        layer_AdministrativeResearchcentres_2.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['Name'] !== null?String('<div style="color: #000000; font-size: 11pt; font-weight: bold; font-family: \'Arial\', sans-serif;">' + layer.feature.properties['Name']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_AdministrativeResearchcentres_2'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        resetLabels([layer_AdministrativeResearchcentres_2]);
+        map.on("zoomend", function(){
+            resetLabels([layer_AdministrativeResearchcentres_2]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_AdministrativeResearchcentres_2]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_AdministrativeResearchcentres_2]);
+        });
+        </script>
+    </body>
+</html>
